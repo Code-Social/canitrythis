@@ -154,7 +154,7 @@ export const ChallengeBoard: React.FC<ChallengeBoardProps> = ({ onChallengeSelec
 
       return matchesSearch && matchesDomain && matchesDifficulty;
     });
-  }, [searchTerm, selectedDomain, selectedDifficulty]);
+  }, [allChallenges, searchTerm, selectedDomain, selectedDifficulty]);
 
   // Bookmark handler (stable identity)
   const handleBookmark = useCallback((challengeId: string) => {

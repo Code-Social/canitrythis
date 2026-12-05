@@ -33,7 +33,7 @@ const defaultCompletedChallenges = [
 ];
 
 export const Profile: React.FC = () => {
-  const [completedChallenges, setCompletedChallenges] = useState(() => {
+  const [completedChallenges] = useState(() => {
     try {
       const saved = localStorage.getItem('completedChallenges');
       if (saved) {
@@ -42,7 +42,9 @@ export const Profile: React.FC = () => {
           return parsed;
         }
       }
-    } catch {}
+    } catch {
+      // Ignore invalid localStorage JSON
+    }
     return defaultCompletedChallenges;
   });
 
@@ -57,7 +59,9 @@ export const Profile: React.FC = () => {
           setBookmarkCount(parsed.length);
         }
       }
-    } catch {}
+    } catch {
+      // Ignore invalid localStorage JSON
+    }
   }, []);
 
   const stats = [
