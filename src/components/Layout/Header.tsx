@@ -2,6 +2,7 @@ import React from 'react';
 import { User, Menu, Bell, Search, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../themeContent';
 
+
 interface HeaderProps {
   currentPage: string;
   onNavigate: (page: string) => void;
@@ -11,9 +12,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    // Changed 'sticky' to 'fixed' for better stability across full width
-    <header className="fixed top-0 left-0 w-full z-50 h-16 bg-white dark:bg-gray-900 shadow-sm border-b border-gray-200 dark:border-gray-700 transition-colors duration-300">
-      
+   
+         // added justify around to make the header items spread out across the width of the screen instead of being concentrated in the center and added other transition changes
+         <header className="fixed justify-around top-0 left-0 w-full z-50 h-16 bg-white shadow-sm border-b border-gray-200 transition-colors duration-300"> 
       {/* LAYOUT FIX: 
          1. Removed 'max-w-7xl' and 'mx-auto' (which concentrated items in the center).
          2. Added 'w-full' to span the whole screen.
@@ -27,18 +28,23 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
             <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-2 rounded-lg mr-3">
               <span className="font-bold text-xl">CT</span>
             </div>
-            <div className="hidden sm:flex flex-col justify-center ml-2">
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white leading-none">
+            {/* [OLD] <div className="hidden sm:flex flex-col justify-center ml-2">
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white leading-none"> */}
+              <div className="overflow-hidden flex flex-col justify-around ml-2">
+                <h1 className ="text-xl font-bold text-gray-900 leading-none">
                 Can I Try This?
               </h1>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-none">
+              {/* <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-none"> */}
+              <p className="text-xs text-gray-400 mt-1 leading-none">
                 Real Skills, Real Growth
               </p>
             </div>
           </div>
 
-          {/* Navigation - Increased spacing (space-x-12) for a looser fit */}
-          <nav className="hidden md:flex items-center space-x-12">
+          {/* [OLD] Navigation - Increased spacing (space-x-12) for a looser fit */}
+          {/* Navigation - decreased spacing (space-x-4) for a great fit in smaller screens */}
+
+          <nav className="hidden md:flex items-center space-x-4">
             {[
               { key: 'home', label: 'Home' },
               { key: 'challenges', label: 'Challenges' },
