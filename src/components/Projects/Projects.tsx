@@ -157,7 +157,10 @@ export const Projects: React.FC = () => {
         {/* Projects Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredProjects.map(project => (
-            <div key={project.id} className="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden group">
+            <div
+              key={project.id}
+              className="bg-white rounded-xl border border-transparent shadow-sm transition-all duration-[250ms] ease-out [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-lg [@media(hover:hover)]:hover:border-purple-200 focus-within:ring-2 focus-within:ring-purple-500 focus-within:ring-offset-2 focus-within:shadow-lg motion-reduce:transition-none motion-reduce:transform-none overflow-hidden group"
+            >
               {/* Project Image */}
               <div className="relative h-48 bg-gradient-to-br from-purple-100 to-blue-100 overflow-hidden">
                 <div className="w-full h-full flex items-center justify-center">
