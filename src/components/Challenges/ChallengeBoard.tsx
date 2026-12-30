@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Search, Filter, Grid, List } from 'lucide-react';
+import { Search, Filter, Grid, List, RotateCcw } from 'lucide-react';
 import { ChallengeCard, Challenge } from './ChallengeCard';
 
 interface ChallengeBoardProps {
@@ -81,10 +81,30 @@ const mockChallenges: Challenge[] = [
   },
 ];
 
+type SortOption = 'newest' | 'popular' | 'rating';
+
+const VALID_SORT_OPTIONS: readonly SortOption[] = ['newest', 'popular', 'rating'];
+
+function getInitialSort(): SortOption {
+  if (typeof window === 'undefined') return 'newest';
+  const param = new URLSearchParams(window.location.search).get('sort');
+  return VALID_SORT_OPTIONS.includes(param as SortOption) ? (param as SortOption) : 'newest';
+}
+
+function getCreatedTimestamp(challenge: Challenge, fallbackIndex: number): number {
+  if (challenge.createdAt) {
+    const parsed = Date.parse(challenge.createdAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  const numericId = Number(challenge.id);
+  return Number.isFinite(numericId) ? numericId : fallbackIndex;
+}
+
 export const ChallengeBoard: React.FC<ChallengeBoardProps> = ({ onChallengeSelect }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDomain, setSelectedDomain] = useState('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState('All');
+  const [sortBy, setSortBy] = useState<SortOption>(getInitialSort);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [bookmarkedChallenges, setBookmarkedChallenges] = useState<Set<string>>(new Set());
 
@@ -115,25 +135,70 @@ export const ChallengeBoard: React.FC<ChallengeBoardProps> = ({ onChallengeSelec
     }
   }, [bookmarkedChallenges]);
 
+  // Sync sort parameter to URL without reloading or clobbering other query params
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('sort', sortBy);
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [sortBy]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setSortBy(getInitialSort());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const domains = ['All', 'Design', 'Development', 'Writing', 'Data', 'Creative'];
   const difficulties = ['All', 'Easy', 'Medium', 'Hard'];
 
-  // Filter (memoized)
+  // Filter and sort (memoized, non-mutating, stable)
   const filteredChallenges = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return mockChallenges.filter((challenge) => {
-      const matchesSearch =
-        !q ||
-        challenge.title.toLowerCase().includes(q) ||
-        challenge.description.toLowerCase().includes(q) ||
-        challenge.tags.some((tag) => tag.toLowerCase().includes(q));
+    const filtered = mockChallenges
+      .map((challenge, index) => ({ challenge, index }))
+      .filter(({ challenge }) => {
+        const matchesSearch =
+          !q ||
+          challenge.title.toLowerCase().includes(q) ||
+          challenge.description.toLowerCase().includes(q) ||
+          challenge.tags.some((tag) => tag.toLowerCase().includes(q));
 
-      const matchesDomain = selectedDomain === 'All' || challenge.domain === selectedDomain;
-      const matchesDifficulty = selectedDifficulty === 'All' || challenge.difficulty === selectedDifficulty;
+        const matchesDomain = selectedDomain === 'All' || challenge.domain === selectedDomain;
+        const matchesDifficulty = selectedDifficulty === 'All' || challenge.difficulty === selectedDifficulty;
 
-      return matchesSearch && matchesDomain && matchesDifficulty;
-    });
-  }, [searchTerm, selectedDomain, selectedDifficulty]);
+        return matchesSearch && matchesDomain && matchesDifficulty;
+      });
+
+    return filtered
+      .sort((a, b) => {
+        if (sortBy === 'popular') {
+          const popA = typeof a.challenge.participants === 'number' ? a.challenge.participants : -Infinity;
+          const popB = typeof b.challenge.participants === 'number' ? b.challenge.participants : -Infinity;
+          if (popB !== popA) return popB - popA;
+        } else if (sortBy === 'rating') {
+          const ratA = typeof a.challenge.rating === 'number' ? a.challenge.rating : -Infinity;
+          const ratB = typeof b.challenge.rating === 'number' ? b.challenge.rating : -Infinity;
+          if (ratB !== ratA) return ratB - ratA;
+        } else {
+          const dateA = getCreatedTimestamp(a.challenge, a.index);
+          const dateB = getCreatedTimestamp(b.challenge, b.index);
+          if (dateB !== dateA) return dateB - dateA;
+        }
+        return a.index - b.index;
+      })
+      .map(({ challenge }) => challenge);
+  }, [searchTerm, selectedDomain, selectedDifficulty, sortBy]);
+
+  const handleClearFilters = useCallback(() => {
+    setSearchTerm('');
+    setSelectedDomain('All');
+    setSelectedDifficulty('All');
+  }, []);
+
+  const hasActiveFilters =
+    searchTerm.trim() !== '' || selectedDomain !== 'All' || selectedDifficulty !== 'All';
 
   // Bookmark handler (stable identity)
   const handleBookmark = useCallback((challengeId: string) => {
@@ -164,11 +229,11 @@ export const ChallengeBoard: React.FC<ChallengeBoardProps> = ({ onChallengeSelec
         </div>
 
         {/* Filters */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 mb-8 transition-colors duration-300">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-6 mb-8 transition-colors duration-300">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             {/* Search */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" />
+            <div className="relative w-full lg:flex-1 lg:max-w-md">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" aria-hidden="true" />
               <input
                 type="text"
                 aria-label="Search challenges"
@@ -180,12 +245,12 @@ export const ChallengeBoard: React.FC<ChallengeBoardProps> = ({ onChallengeSelec
             </div>
 
             {/* Filters */}
-            <div className="flex items-center space-x-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <select
                 aria-label="Filter by domain"
                 value={selectedDomain}
                 onChange={(e) => setSelectedDomain(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors duration-200"
+                className="flex-1 sm:flex-initial min-w-[140px] px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors duration-200"
               >
                 {domains.map((domain) => (
                   <option key={domain} value={domain}>
@@ -198,7 +263,7 @@ export const ChallengeBoard: React.FC<ChallengeBoardProps> = ({ onChallengeSelec
                 aria-label="Filter by difficulty"
                 value={selectedDifficulty}
                 onChange={(e) => setSelectedDifficulty(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors duration-200"
+                className="flex-1 sm:flex-initial min-w-[120px] px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors duration-200"
               >
                 {difficulties.map((difficulty) => (
                   <option key={difficulty} value={difficulty}>
@@ -207,24 +272,37 @@ export const ChallengeBoard: React.FC<ChallengeBoardProps> = ({ onChallengeSelec
                 ))}
               </select>
 
-              <div className="flex border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden" role="tablist" aria-label="View mode">
+              <select
+                aria-label="Sort challenges"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="flex-1 sm:flex-initial min-w-[130px] px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors duration-200"
+              >
+                <option value="newest">Newest</option>
+                <option value="popular">Most Popular</option>
+                <option value="rating">Top Rated</option>
+              </select>
+
+              <div className="flex border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden ml-auto sm:ml-0" role="group" aria-label="View mode">
                 <button
                   type="button"
                   aria-pressed={viewMode === 'grid'}
+                  aria-label="Grid view"
                   onClick={() => setViewMode('grid')}
                   className={`p-2 transition-colors duration-200 ${viewMode === 'grid' ? 'bg-purple-100 text-purple-600 dark:bg-purple-900 dark:text-purple-400' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
                   title="Grid view"
                 >
-                  <Grid className="h-4 w-4" />
+                  <Grid className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   aria-pressed={viewMode === 'list'}
+                  aria-label="List view"
                   onClick={() => setViewMode('list')}
                   className={`p-2 transition-colors duration-200 ${viewMode === 'list' ? 'bg-purple-100 text-purple-600 dark:bg-purple-900 dark:text-purple-400' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'}`}
                   title="List view"
                 >
-                  <List className="h-4 w-4" />
+                  <List className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -239,16 +317,36 @@ export const ChallengeBoard: React.FC<ChallengeBoardProps> = ({ onChallengeSelec
         </div>
 
         {/* Challenge Grid */}
-        <div className={`grid gap-6 transition-all duration-300 ${viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}>
+        <div className={`grid gap-6 items-stretch ${viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}>
           {challengesWithBookmarks.length > 0 ? (
             challengesWithBookmarks.map((challenge) => (
               <ChallengeCard key={challenge.id} challenge={challenge} onSelect={onChallengeSelect} onBookmark={handleBookmark} />
             ))
           ) : (
-            <div className="text-center py-16 col-span-full">
-              <Filter className="h-12 w-12 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No challenges found</h3>
-              <p className="text-gray-600 dark:text-gray-400">Try adjusting your search or filters</p>
+            <div
+              role="status"
+              aria-live="polite"
+              className="col-span-full bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm text-center py-12 px-6 sm:py-16"
+            >
+              <div className="w-14 h-14 rounded-full bg-purple-50 dark:bg-purple-900/30 flex items-center justify-center mx-auto mb-4">
+                <Filter className="h-7 w-7 text-purple-600 dark:text-purple-400" aria-hidden="true" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                No challenges found
+              </h3>
+              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-6">
+                No challenges match your current search or filter criteria. Try adjusting your keywords or resetting your filters.
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="inline-flex items-center px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+                >
+                  <RotateCcw className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Clear filters
+                </button>
+              )}
             </div>
           )}
         </div>

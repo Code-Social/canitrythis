@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 import { Header } from './components/Layout/Header';
 import { Hero } from './components/Home/Hero';
@@ -8,15 +8,56 @@ import { SubmitChallenge } from './components/Submit/SubmitChallenge';
 import { Community } from './components/Community/Community';
 import { Projects } from './components/Projects/Projects';
 import { Blog } from './components/Blog/Blog';
+import { ContactUs } from './components/Contact/ContactUs';
 import { ThemeProvider } from './themeContent';
 import ScrollToTop from './components/ScrollToTop/ScrollToTop';
 
+const VALID_PAGES = new Set([
+  'home',
+  'challenges',
+  'projects',
+  'blog',
+  'community',
+  'profile',
+  'submit',
+  'contact',
+]);
+
+function getInitialPage(): string {
+  if (typeof window === 'undefined') return 'home';
+  const params = new URLSearchParams(window.location.search);
+  const pageParam = params.get('page');
+  if (pageParam && VALID_PAGES.has(pageParam)) return pageParam;
+  if (params.has('sort')) return 'challenges';
+  if (window.location.pathname.endsWith('/contact')) return 'contact';
+  return 'home';
+}
+
 function App() {
-  
-  const [currentPage, setCurrentPage] = useState<string>('home');
+  const [currentPage, setCurrentPage] = useState<string>(getInitialPage);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPage(getInitialPage());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const handleNavigate = (page: string) => {
-    setCurrentPage(page);
+    const nextPage = VALID_PAGES.has(page) ? page : 'home';
+    setCurrentPage(nextPage);
+
+    const url = new URL(window.location.href);
+    if (nextPage === 'home') {
+      url.searchParams.delete('page');
+    } else {
+      url.searchParams.set('page', nextPage);
+    }
+    if (nextPage !== 'challenges') {
+      url.searchParams.delete('sort');
+    }
+    window.history.pushState({}, '', `${url.pathname}${url.search}${url.hash}`);
   };
 
   const renderPage = () => {
@@ -33,6 +74,8 @@ function App() {
         return <SubmitChallenge />;
       case 'community':
         return <Community onNavigate={handleNavigate} />;
+      case 'contact':
+        return <ContactUs />;
       default:
         return (
           <div>
@@ -110,7 +153,8 @@ function App() {
               <button onClick={() => handleNavigate('challenges')} className="text-gray-400 hover:text-white transition-colors">Challenges</button>
               <button onClick={() => handleNavigate('projects')} className="text-gray-400 hover:text-white transition-colors">Projects</button>
               <button onClick={() => handleNavigate('blog')} className="text-gray-400 hover:text-white transition-colors">Blog</button>
-              <button onClick={() => handleNavigate('community')} className="text-gray-400 hover:text-white transition-colors">Community</button>
+              <button type="button" onClick={() => handleNavigate('community')} className="text-gray-400 hover:text-white transition-colors">Community</button>
+              <button type="button" onClick={() => handleNavigate('contact')} className="text-gray-400 hover:text-white transition-colors">Contact Us</button>
             </div>
             <div className="border-t border-gray-800 pt-8 text-gray-400">
               <p>&copy; 2024 Can I Try This? All rights reserved.</p>
