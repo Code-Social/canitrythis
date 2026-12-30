@@ -1,5 +1,5 @@
-import React from 'react';
-import { User, Menu, Bell, Search, Moon, Sun } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { User, Menu, X, Bell, Search, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../themeContent';
 
 interface HeaderProps {
@@ -7,53 +7,75 @@ interface HeaderProps {
   onNavigate: (page: string) => void;
 }
 
+const NAV_ITEMS = [
+  { key: 'home', label: 'Home' },
+  { key: 'challenges', label: 'Challenges' },
+  { key: 'projects', label: 'Projects' },
+  { key: 'blog', label: 'Blog' },
+  { key: 'community', label: 'Community' },
+  { key: 'profile', label: 'Profile' },
+  { key: 'submit', label: 'Submit Challenge' },
+];
+
 export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
   const { theme, toggleTheme } = useTheme();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const handleNavigate = (page: string) => {
+    onNavigate(page);
+    setIsMobileMenuOpen(false);
+  };
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileMenuOpen]);
 
   return (
-    // Changed 'sticky' to 'fixed' for better stability across full width
-    <header className="fixed top-0 left-0 w-full z-50 h-16 bg-white dark:bg-gray-900 shadow-sm border-b border-gray-200 dark:border-gray-700 transition-colors duration-300">
-      
-      {/* LAYOUT FIX: 
-         1. Removed 'max-w-7xl' and 'mx-auto' (which concentrated items in the center).
-         2. Added 'w-full' to span the whole screen.
-         3. Increased horizontal padding (px-6 lg:px-12) to 'loosely' fit the edges.
-      */}
-      <div className="w-full px-6 lg:px-12 h-full">
-        <div className="flex justify-between items-center h-full">
-          
+    <header className="fixed top-0 left-0 right-0 z-50 h-16 bg-white dark:bg-gray-900 shadow-sm border-b border-gray-200 dark:border-gray-700 transition-colors duration-300 motion-reduce:transition-none">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-full">
+        <div className="flex justify-between items-center gap-2 sm:gap-4 h-full min-w-0">
           {/* Logo Section */}
-          <div className="flex items-center cursor-pointer" onClick={() => onNavigate('home')}>
-            <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-2 rounded-lg mr-3">
-              <span className="font-bold text-xl">CT</span>
+          <button
+            type="button"
+            onClick={() => handleNavigate('home')}
+            aria-label="Can I Try This? Home"
+            className="flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0 text-left rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+          >
+            <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0">
+              <span className="font-bold text-base sm:text-lg leading-none">CT</span>
             </div>
-            <div className="hidden sm:flex flex-col justify-center ml-2">
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white leading-none">
+            <div className="flex flex-col justify-center min-w-0">
+              <span className="text-sm sm:text-base lg:text-lg font-bold text-gray-900 dark:text-white leading-tight whitespace-nowrap">
                 Can I Try This?
-              </h1>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-none">
+              </span>
+              <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 leading-tight whitespace-nowrap">
                 Real Skills, Real Growth
-              </p>
+              </span>
             </div>
-          </div>
+          </button>
 
-          {/* Navigation - Increased spacing (space-x-12) for a looser fit */}
-          <nav className="hidden md:flex items-center space-x-12">
-            {[
-              { key: 'home', label: 'Home' },
-              { key: 'challenges', label: 'Challenges' },
-              { key: 'projects', label: 'Projects' },
-              { key: 'blog', label: 'Blog' },
-              { key: 'community', label: 'Community' },
-              { key: 'profile', label: 'Profile' },
-              { key: 'submit', label: 'Submit Challenge' }
-            ].map(({ key, label }) => (
+          {/* Desktop Navigation (1024px+) */}
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1 xl:gap-2 min-w-0">
+            {NAV_ITEMS.map(({ key, label }) => (
               <button
                 key={key}
-                onClick={() => onNavigate(key)}
-                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${
+                type="button"
+                onClick={() => handleNavigate(key)}
+                aria-current={currentPage === key ? 'page' : undefined}
+                className={`px-2.5 xl:px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                   currentPage === key
-                    ? 'text-purple-600 bg-purple-50 dark:bg-purple-900 dark:text-purple-400'
+                    ? 'text-purple-600 bg-purple-50 dark:bg-purple-900/60 dark:text-purple-300'
                     : 'text-gray-700 dark:text-gray-300 hover:text-purple-600 hover:bg-gray-50 dark:hover:bg-gray-800'
                 }`}
               >
@@ -62,39 +84,102 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onNavigate }) => {
             ))}
           </nav>
 
-          {/* Right side actions - Added extra gap (space-x-6) */}
-          <div className="flex items-center space-x-6">
-            <div className="hidden sm:block relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500" />
+          {/* Right side actions */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="hidden sm:block lg:hidden xl:block relative">
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500"
+                aria-hidden="true"
+              />
               <input
                 type="text"
+                aria-label="Search"
                 placeholder="Search..."
-                className="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent w-48 lg:w-64 transition-all"
+                className="pl-9 pr-3 py-1.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent w-40 md:w-44 2xl:w-56 transition-all motion-reduce:transition-none"
               />
             </div>
-            
-            <button className="p-2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
-              <Bell className="h-5 w-5" />
-            </button>
-            
-            <button className="p-2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
-              <User className="h-5 w-5" />
+
+            <button
+              type="button"
+              aria-label="Notifications"
+              className="hidden sm:inline-flex items-center justify-center min-w-[40px] min-h-[40px] p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            >
+              <Bell className="h-5 w-5" aria-hidden="true" />
             </button>
 
-            <button 
-              onClick={toggleTheme}
-              className="p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
-              aria-label="Toggle dark mode"
+            <button
+              type="button"
+              aria-label="User profile"
+              onClick={() => handleNavigate('profile')}
+              className="hidden sm:inline-flex items-center justify-center min-w-[40px] min-h-[40px] p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             >
-              {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+              <User className="h-5 w-5" aria-hidden="true" />
             </button>
-            
-            <button className="md:hidden p-2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
-              <Menu className="h-5 w-5" />
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            >
+              {theme === 'light' ? <Moon className="h-5 w-5" aria-hidden="true" /> : <Sun className="h-5 w-5" aria-hidden="true" />}
+            </button>
+
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation-menu"
+              className="lg:hidden inline-flex items-center justify-center min-w-[40px] min-h-[40px] p-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            >
+              {isMobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
           </div>
         </div>
       </div>
+
+      {/* Mobile & Tablet Navigation Drawer (<1024px) */}
+      {isMobileMenuOpen && (
+        <div
+          id="mobile-navigation-menu"
+          className="lg:hidden fixed inset-x-0 top-16 z-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 shadow-lg max-h-[calc(100vh-4rem)] overflow-y-auto"
+        >
+          <div className="max-w-7xl mx-auto px-4 py-4 space-y-3">
+            <div className="sm:hidden relative">
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                aria-label="Search"
+                placeholder="Search..."
+                className="w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+              />
+            </div>
+
+            <nav aria-label="Mobile navigation" className="flex flex-col space-y-1">
+              {NAV_ITEMS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleNavigate(key)}
+                  aria-current={currentPage === key ? 'page' : undefined}
+                  className={`w-full text-left px-3 py-2.5 min-h-[44px] rounded-lg text-sm font-medium transition-colors duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
+                    currentPage === key
+                      ? 'text-purple-600 bg-purple-50 dark:bg-purple-900/60 dark:text-purple-300'
+                      : 'text-gray-700 dark:text-gray-300 hover:text-purple-600 hover:bg-gray-50 dark:hover:bg-gray-800'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </div>
+      )}
     </header>
   );
 };
