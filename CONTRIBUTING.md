@@ -26,7 +26,7 @@ We welcome all kinds of contributions:
 2. **Clone** your fork:
 
    ```bash
-   git clone https://github.com/<your-username>/can-i-try-this.git
+   git clone https://github.com/Code-Social/canitrythis.git
    ```
 3. **Create a branch** for your changes:
 
@@ -58,16 +58,17 @@ We welcome all kinds of contributions:
 
 ### Local Installation
 
+Clone the repository:
+
 ```bash
-git clone https://github.com/<your-org>/can-i-try-this.git
-cd can-i-try-this
+git clone https://github.com/Code-Social/canitrythis.git
+cd canitrythis
+
 npm install
-npm start
+npm run dev
 ```
 
-Visit `http://localhost:3000` in your browser 🚀
-
-
+Visit `http://localhost:5173` in your browser 🚀
 ---
 
 ## 💡 Contribution Tips
