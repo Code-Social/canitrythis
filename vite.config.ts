@@ -9,8 +9,5 @@ export default defineConfig(({ command }) => {
   return {
     base,
     plugins: [react()],
-    optimizeDeps: {
-      exclude: ['lucide-react'],
-    },
   };
 });
